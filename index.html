@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rastreio de Pedidos - Tapeart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        /* Background com imagem de sala e opacidade */
+        .background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url('https://images.unsplash.com/photo-1567016432779-1fee76822a83?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.1;
+            z-index: -1;
+        }
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 1.5rem;
+            position: relative;
+            z-index: 1;
+        }
+        .progress-step {
+            transition: all 0.3s ease;
+        }
+        .progress-step.active {
+            background-color: #92400E; /* amber-800 */
+            color: white;
+            border-color: #92400E; /* amber-800 */
+        }
+        .progress-step.active ~ .progress-step {
+            background-color: #F3F4F6; /* gray-100 */
+            color: #6B7280; /* gray-500 */
+            border-color: #D1D5DB; /* gray-300 */
+        }
+        .progress-line {
+            position: absolute;
+            height: 2px;
+            background-color: #D1D5DB; /* gray-300 */
+            top: 1rem; /* Alinhado com o centro do círculo */
+            left: 0;
+            transform: translateY(-50%);
+            width: 100%;
+            z-index: -1;
+        }
+        .progress-line-active {
+            background-color: #92400E; /* amber-800 */
+            transition: width 0.5s ease;
+        }
+        /* Ocultar views por padrão */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Animação de pulso para o ícone do status atual */
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(146, 64, 14, 0.4);
+            }
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 10px rgba(146, 64, 14, 0);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(146, 64, 14, 0);
+            }
+        }
+        .pulsing-icon {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="bg-orange-50">
+
+    <div class="background-overlay"></div>
+
+    <div class="main-container">
+        <!-- Cabeçalho com Texto -->
+        <header class="text-center mb-8">
+            <h1 class="text-5xl font-bold text-amber-900">Tapeart</h1>
+            <p class="text-amber-800 mt-2">Rastrear seu pedido nunca foi tão fácil!!</p>
+        </header>
+
+        <main id="app-content">
+
+            <!-- TELA DE LOGIN -->
+            <section id="login-view" class="view active">
+                <div class="bg-white/90 backdrop-blur-sm p-8 rounded-xl shadow-lg max-w-md mx-auto">
+                    <div class="mb-6 border-b border-gray-200">
+                        <nav class="flex -mb-px" id="login-tabs">
+                            <button data-target="client-login" class="login-tab w-1/2 py-4 px-1 text-center border-b-2 font-medium text-sm text-amber-700 border-amber-600">
+                                Sou Cliente
+                            </button>
+                            <button data-target="admin-login" class="login-tab w-1/2 py-4 px-1 text-center border-b-2 border-transparent font-medium text-sm text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                                Administrativo
+                            </button>
+                        </nav>
+                    </div>
+
+                    <!-- Formulário de Login do Cliente -->
+                    <div id="client-login" class="login-form">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-2 text-center">Rastrear meu Pedido</h2>
+                        <p class="text-gray-600 mb-6 text-center">Digite o código do seu pedido para ver o status.</p>
+                        <form id="client-login-form">
+                            <div>
+                                <label for="order-id" class="block text-sm font-medium text-gray-700">Código do Pedido</label>
+                                <input type="text" id="order-id" name="order-id" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-amber-500 focus:border-amber-500 sm:text-sm" placeholder="Ex: ABC-12345">
+                            </div>
+                            <button type="submit" class="w-full mt-6 bg-amber-700 text-white py-2 px-4 rounded-md hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition">Rastrear</button>
+                        </form>
+                    </div>
+
+                    <!-- Formulário de Login Administrativo -->
+                    <div id="admin-login" class="login-form" style="display: none;">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Acesso Administrativo</h2>
+                        <form id="admin-login-form">
+                             <div>
+                                <label for="admin-user" class="block text-sm font-medium text-gray-700">Usuário</label>
+                                <input type="text" id="admin-user" value="admin" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-amber-500 focus:border-amber-500 sm:text-sm">
+                            </div>
+                            <div class="mt-4">
+                                <label for="admin-pass" class="block text-sm font-medium text-gray-700">Senha</label>
+                                <input type="password" id="admin-pass" value="admin123" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-amber-500 focus:border-amber-500 sm:text-sm">
+                            </div>
+                            <button type="submit" class="w-full mt-6 bg-amber-900 text-white py-2 px-4 rounded-md hover:bg-amber-950 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-700 transition">Entrar</button>
+                        </form>
+                    </div>
+                    <p id="login-error" class="text-red-500 text-sm mt-4 text-center"></p>
+                </div>
+            </section>
+
+            <!-- TELA DE VISUALIZAÇÃO DO CLIENTE -->
+            <section id="client-view" class="view">
+                 <div class="bg-white/90 backdrop-blur-sm p-8 rounded-xl shadow-lg max-w-5xl mx-auto">
+                    <div class="flex justify-between items-start mb-6">
+                        <div>
+                            <h2 class="text-3xl font-bold text-gray-800">Detalhes do Pedido</h2>
+                            <p id="client-order-id" class="text-gray-600 font-mono"></p>
+                        </div>
+                        <button id="client-logout-btn" class="text-sm text-amber-700 hover:underline">Rastrear outro pedido</button>
+                    </div>
+
+                    <!-- Barra de Progresso -->
+                    <div class="mb-8 pt-4">
+                        <h3 class="text-lg font-semibold mb-6 text-gray-700">Status Atual</h3>
+                        <div id="progress-bar" class="relative flex justify-between items-start w-full">
+                            <!-- Os passos serão inseridos aqui pelo JS -->
+                        </div>
+                    </div>
+                    
+                    <div class="bg-orange-50/50 p-4 rounded-lg border border-orange-100">
+                        <h3 class="text-lg font-semibold mb-2 text-gray-700">Itens do Pedido</h3>
+                        <p id="client-order-items" class="text-gray-800"></p>
+                    </div>
+                 </div>
+            </section>
+
+            <!-- TELA ADMINISTRATIVA -->
+            <section id="admin-view" class="view">
+                 <div class="bg-white/90 backdrop-blur-sm p-8 rounded-xl shadow-lg max-w-6xl mx-auto">
+                    <div class="flex justify-between items-center mb-6 border-b pb-4">
+                        <h2 class="text-3xl font-bold text-gray-800">Painel Administrativo</h2>
+                        <button id="admin-logout-btn" class="bg-red-500 text-white py-2 px-4 rounded-md hover:bg-red-600 text-sm transition">Sair</button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <!-- Lista de Pedidos -->
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Pedidos Ativos</h3>
+                            <div id="admin-orders-list" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                                <!-- Pedidos serão inseridos aqui -->
+                            </div>
+                        </div>
+
+                        <!-- Criar Novo Pedido -->
+                        <div>
+                            <h3 class="text-xl font-semibold text-gray-700 mb-4">Criar Novo Pedido</h3>
+                            <form id="create-order-form" class="bg-orange-50/50 p-6 rounded-lg space-y-4 border border-orange-100">
+                                <div>
+                                    <label for="new-order-id" class="block text-sm font-medium text-gray-700">Código do Pedido (Rastreio)</label>
+                                    <input type="text" id="new-order-id" required placeholder="Ex: TAPEARTE-001" class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-500 focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="new-client-name" class="block text-sm font-medium text-gray-700">Nome do Cliente</label>
+                                    <input type="text" id="new-client-name" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-500 focus:border-amber-500">
+                                </div>
+                                <div>
+                                    <label for="new-order-items" class="block text-sm font-medium text-gray-700">Itens do Pedido</label>
+                                    <textarea id="new-order-items" rows="3" required class="mt-1 block w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-amber-500 focus:border-amber-500"></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-amber-700 text-white py-2 px-4 rounded-md hover:bg-amber-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition">Criar Pedido</button>
+                                <p id="create-order-success" class="text-green-600 text-sm mt-2 text-center"></p>
+                            </form>
+                        </div>
+                    </div>
+                 </div>
+            </section>
+        </main>
+
+    </div>
+    
+    <!-- Modal para atualizar status -->
+    <div id="status-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50" style="display: none;">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-md mx-auto">
+            <h3 class="text-xl font-semibold mb-4">Atualizar Status do Pedido</h3>
+            <div class="mb-4">
+                <label for="status-select" class="block text-sm font-medium text-gray-700">Novo Status</label>
+                <select id="status-select" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-amber-500 focus:border-amber-500 sm:text-sm rounded-md">
+                    <!-- Opções inseridas pelo JS -->
+                </select>
+                <input type="hidden" id="modal-order-id">
+            </div>
+            <div class="flex justify-end space-x-4">
+                <button id="cancel-status-btn" class="bg-gray-200 text-gray-800 py-2 px-4 rounded-md hover:bg-gray-300 transition">Cancelar</button>
+                <button id="save-status-btn" class="bg-green-500 text-white py-2 px-4 rounded-md hover:bg-green-600 transition">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ----- ESTADO DA APLICAÇÃO (simulando um banco de dados) -----
+            
+            const STATUS_OPTIONS = [
+                'Pedido Recebido',
+                'Produção iniciada',
+                'Em confecção',
+                'Acabamento',
+                'Embalando para Envio',
+                'Enviado para transportadora'
+            ];
+
+            const ICONS = [
+                `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`,
+                `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/></svg>`,
+                `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" x2="8.12" y1="4" y2="15.88"/><line x1="14.47" x2="20" y1="14.48" y2="20"/><line x1="8.12" x2="12" y1="8.12" y2="12"/></svg>`,
+                `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 3v4M3 5h4m-2-2v4m10-1l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>`,
+                `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-14L4 7v10l8 4m0-14L4 7m8 4v10M4 7l8 4" /></svg>`,
+                `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M22 17H14v-4h8v4Z"/><path d="M6 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/><path d="M18 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>`
+            ];
+            
+            let orders = [
+                {
+                    id: 'TAP-001',
+                    clientName: 'Ana Clara',
+                    items: '1x Tapete Persa 2x3m, Cor Azul Royal',
+                    status: 'Em confecção',
+                },
+                {
+                    id: 'TAP-002',
+                    clientName: 'Bruno Costa',
+                    items: '2x Tapete de Sisal 1.5x2m, Cor Natural',
+                    status: 'Pedido Recebido',
+                },
+                {
+                    id: 'TAP-003',
+                    clientName: 'Carla Dias',
+                    items: '1x Passadeira Belga 0.8x3m',
+                    status: 'Enviado para transportadora',
+                }
+            ];
+
+            // ----- SELETORES DE ELEMENTOS DOM -----
+            const loginTabs = document.getElementById('login-tabs');
+            const loginForms = document.querySelectorAll('.login-form');
+            const loginError = document.getElementById('login-error');
+            const clientLoginForm = document.getElementById('client-login-form');
+            const adminLoginForm = document.getElementById('admin-login-form');
+            const createOrderForm = document.getElementById('create-order-form');
+            const clientLogoutBtn = document.getElementById('client-logout-btn');
+            const adminLogoutBtn = document.getElementById('admin-logout-btn');
+            const statusModal = document.getElementById('status-modal');
+            const statusSelect = document.getElementById('status-select');
+            
+            // ----- FUNÇÕES DE RENDERIZAÇÃO E LÓGICA -----
+
+            // Função para trocar a view ativa
+            function showView(viewId) {
+                document.querySelectorAll('.view').forEach(view => {
+                    view.classList.toggle('active', view.id === viewId);
+                });
+            }
+
+            // Lógica das abas de login
+            loginTabs.addEventListener('click', (e) => {
+                if (e.target.tagName === 'BUTTON') {
+                    document.querySelectorAll('.login-tab').forEach(tab => {
+                        tab.classList.remove('text-amber-700', 'border-amber-600');
+                        tab.classList.add('text-gray-500', 'border-transparent');
+                    });
+                    e.target.classList.add('text-amber-700', 'border-amber-600');
+                    e.target.classList.remove('text-gray-500', 'border-transparent');
+                    
+                    const targetFormId = e.target.dataset.target;
+                    loginForms.forEach(form => {
+                        form.style.display = form.id === targetFormId ? 'block' : 'none';
+                    });
+                    loginError.textContent = '';
+                }
+            });
+
+            // Login do Cliente
+            clientLoginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                loginError.textContent = '';
+                const orderId = document.getElementById('order-id').value.trim().toUpperCase();
+                const order = orders.find(o => o.id === orderId);
+
+                if (order) {
+                    renderClientView(order);
+                    showView('client-view');
+                } else {
+                    loginError.textContent = 'Código do pedido não encontrado. Tente novamente.';
+                }
+            });
+
+            // Login do Admin
+            adminLoginForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                loginError.textContent = '';
+                const user = document.getElementById('admin-user').value;
+                const pass = document.getElementById('admin-pass').value;
+
+                if (user === 'admin' && pass === 'admin123') {
+                    renderAdminView();
+                    showView('admin-view');
+                } else {
+                    loginError.textContent = 'Usuário ou senha inválidos.';
+                }
+            });
+
+            // Criar novo pedido
+            createOrderForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const orderId = document.getElementById('new-order-id').value.trim().toUpperCase();
+                const clientName = document.getElementById('new-client-name').value;
+                const items = document.getElementById('new-order-items').value;
+                const successMsg = document.getElementById('create-order-success');
+                
+                if (orders.some(o => o.id === orderId)) {
+                    successMsg.textContent = `Erro: O código ${orderId} já existe.`;
+                    successMsg.classList.remove('text-green-600');
+                    successMsg.classList.add('text-red-600');
+                    setTimeout(() => {
+                        successMsg.textContent = '';
+                        successMsg.classList.add('text-green-600');
+                        successMsg.classList.remove('text-red-600');
+                    }, 4000);
+                    return;
+                }
+
+                const newOrder = { id: orderId, clientName, items, status: 'Pedido Recebido' };
+                orders.push(newOrder);
+                renderAdminView();
+                
+                createOrderForm.reset();
+                successMsg.textContent = `Pedido ${newOrder.id} criado com sucesso!`;
+                setTimeout(() => { successMsg.textContent = ''; }, 3000);
+            });
+
+            // Renderiza a view do cliente com dados do pedido
+            function renderClientView(order) {
+                document.getElementById('client-order-id').textContent = `Pedido #${order.id}`;
+                document.getElementById('client-order-items').textContent = order.items;
+                renderProgressBar(order.status);
+            }
+
+            // Renderiza a barra de progresso com nomes e ícones
+            function renderProgressBar(currentStatus) {
+                const progressBar = document.getElementById('progress-bar');
+                progressBar.innerHTML = '';
+                
+                const line = document.createElement('div');
+                line.className = 'progress-line';
+                const activeLine = document.createElement('div');
+                activeLine.id = 'progress-line-active';
+                activeLine.className = 'progress-line-active h-full';
+                line.appendChild(activeLine);
+                progressBar.appendChild(line);
+
+                const currentStatusIndex = STATUS_OPTIONS.indexOf(currentStatus);
+                
+                STATUS_OPTIONS.forEach((status, index) => {
+                    const stepWrapper = document.createElement('div');
+                    stepWrapper.className = 'relative z-10 flex flex-col items-center text-center flex-1';
+
+                    const stepCircle = document.createElement('div');
+                    stepCircle.className = 'progress-step w-8 h-8 flex items-center justify-center rounded-full border-2 bg-gray-100 text-gray-500';
+                    stepCircle.innerHTML = ICONS[index];
+
+                    const stepLabel = document.createElement('p');
+                    stepLabel.className = 'text-xs mt-2 w-24 font-medium';
+                    stepLabel.textContent = status;
+
+                    if (index <= currentStatusIndex) {
+                        stepCircle.classList.add('active');
+                        stepLabel.classList.add('text-amber-800');
+                    } else {
+                        stepLabel.classList.add('text-gray-500');
+                    }
+
+                    // Adiciona a animação de pulso ao ícone do status atual (se não for o último)
+                    if (index === currentStatusIndex && index < STATUS_OPTIONS.length - 1) {
+                        stepCircle.classList.add('pulsing-icon');
+                    }
+
+                    stepWrapper.appendChild(stepCircle);
+                    stepWrapper.appendChild(stepLabel);
+                    progressBar.appendChild(stepWrapper);
+                });
+                
+                const progressPercentage = (currentStatusIndex / (STATUS_OPTIONS.length - 1)) * 100;
+                document.getElementById('progress-line-active').style.width = `${progressPercentage}%`;
+            }
+
+            // Renderiza o painel do administrador
+            function renderAdminView() {
+                const listContainer = document.getElementById('admin-orders-list');
+                listContainer.innerHTML = '';
+                if (orders.length === 0) {
+                    listContainer.innerHTML = '<p class="text-gray-500">Nenhum pedido ativo.</p>';
+                    return;
+                }
+
+                orders.slice().reverse().forEach(order => {
+                    const orderCard = document.createElement('div');
+                    orderCard.className = 'bg-white p-4 rounded-lg shadow-sm border border-gray-200';
+                    orderCard.innerHTML = `
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <p class="font-bold text-gray-800">${order.clientName} - <span class="font-mono text-amber-700">${order.id}</span></p>
+                                <p class="text-sm text-gray-600">Status: <span class="font-semibold">${order.status}</span></p>
+                            </div>
+                            <button data-id="${order.id}" class="edit-status-btn bg-gray-200 text-gray-700 text-sm py-1 px-3 rounded-md hover:bg-gray-300">Editar Status</button>
+                        </div>
+                    `;
+                    listContainer.appendChild(orderCard);
+                });
+            }
+            
+            // Lógica para abrir e fechar o modal de edição
+            document.getElementById('admin-orders-list').addEventListener('click', e => {
+                if (e.target.classList.contains('edit-status-btn')) {
+                    const orderId = e.target.dataset.id;
+                    const order = orders.find(o => o.id === orderId);
+                    statusSelect.innerHTML = STATUS_OPTIONS.map(opt => `<option value="${opt}" ${order.status === opt ? 'selected' : ''}>${opt}</option>`).join('');
+                    document.getElementById('modal-order-id').value = orderId;
+                    statusModal.style.display = 'flex';
+                }
+            });
+
+            document.getElementById('save-status-btn').addEventListener('click', () => {
+                const orderId = document.getElementById('modal-order-id').value;
+                const newStatus = statusSelect.value;
+                const orderIndex = orders.findIndex(o => o.id === orderId);
+                if (orderIndex > -1) orders[orderIndex].status = newStatus;
+                renderAdminView();
+                statusModal.style.display = 'none';
+            });
+            
+            document.getElementById('cancel-status-btn').addEventListener('click', () => {
+                statusModal.style.display = 'none';
+            });
+
+            // Logout
+            function logout() {
+                clientLoginForm.reset();
+                adminLoginForm.reset();
+                loginError.textContent = '';
+                showView('login-view');
+            }
+
+            clientLogoutBtn.addEventListener('click', logout);
+            adminLogoutBtn.addEventListener('click', logout);
+
+            // Inicialização
+            showView('login-view');
+        });
+    </script>
+</body>
+</html>
+
+
